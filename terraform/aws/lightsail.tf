@@ -52,11 +52,11 @@ resource "aws_lightsail_static_ip_attachment" "vpn" {
 resource "aws_lightsail_instance_public_ports" "vpn" {
   instance_name = aws_lightsail_instance.vpn.name
 
-  # WireGuard, from anywhere
+  # WireGuard, from anywhere: 51820 clients + site links, 51821-51829 exit links
   port_info {
     protocol   = "udp"
     from_port  = 51820
-    to_port    = 51820
+    to_port    = 51829
     cidrs      = ["0.0.0.0/0"]
     ipv6_cidrs = ["::/0"]
   }

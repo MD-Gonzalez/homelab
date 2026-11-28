@@ -17,7 +17,7 @@ CONF=/etc/wireguard/wg0.conf
 AWS_PEER_IP="10.10.0.6"
 AWS_PUBKEY="7gEkjxLsR8mI0M9zo5GJX/tkQb1WQrsOK/0XVPBJDg4="
 AWS_ENDPOINT="vpn.sigilos.st:51820"
-AWS_ALLOWED="10.10.0.0/24"
+AWS_ALLOWED="10.10.0.0/16"   # all VPN client ranges (10.10.<exit>.x)
 
 log() { logger -t wg-failover "$*"; }
 
@@ -36,7 +36,7 @@ if ! $WG show $IF endpoints | grep -q ':'; then
 fi
 
 # 2. AWS must hold the client and LAN routes (undoes any leftover failover).
-if ! $WG show $IF allowed-ips | grep "^$AWS_PUBKEY" | grep -q '10\.10\.0\.0/24'; then
+if ! $WG show $IF allowed-ips | grep "^$AWS_PUBKEY" | grep -q '10\.10\.0\.0/16'; then
     $WG set $IF peer "$AWS_PUBKEY" allowed-ips "$AWS_ALLOWED"
     log "restored AWS allowed-ips ($AWS_ALLOWED)"
 fi

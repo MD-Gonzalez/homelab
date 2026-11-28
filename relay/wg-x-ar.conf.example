@@ -1,0 +1,20 @@
+# /etc/wireguard/wg-x-ar.conf on the Lightsail relay — key-free copy.
+# Exit link to the Buenos Aires router (its wg1). Carries the "Exit AR"
+# clients (10.10.1.0/24); the router NATs them out of its home connection.
+# The private key stays in /etc/wireguard/wg-x-ar.key (and KeePass).
+
+[Interface]
+Address = 10.11.1.1/30
+ListenPort = 51821
+PostUp = wg set %i private-key /etc/wireguard/wg-x-ar.key
+# No automatic routes: 0.0.0.0/0 below must not become the relay's own default.
+Table = off
+PostUp = ip route replace default dev %i table 101
+PostUp = sysctl -w net.ipv4.conf.%i.rp_filter=2
+PostUp = iptables -A FORWARD -i %i -j ACCEPT
+PostDown = iptables -D FORWARD -i %i -j ACCEPT
+
+[Peer]
+# Buenos Aires router, wg1 (dials in from behind CGNAT, keepalive 25s)
+PublicKey = <router wg1 public key>
+AllowedIPs = 0.0.0.0/0

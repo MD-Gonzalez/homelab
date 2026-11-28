@@ -1,0 +1,49 @@
+# /etc/wireguard/wg0.conf on the Lightsail relay (10.10.0.6) — key-free copy.
+# Clients and the Buenos Aires router connect here (UDP 51820).
+#
+# Client address ranges (a device keeps its host number in every range):
+#   10.10.0.0/24  Home      split tunnel: VPN + home LAN only
+#   10.10.1.0/24  Exit AR   everything, out of the Buenos Aires router (via wg-x-ar)
+#   10.10.2.0/24  Exit US   everything, out of this relay (MASQUERADE on ens5)
+#   10.10.3.0/24  Exit TX   reserved (Texas box)
+#   10.10.4.0/24  Exit JP   reserved (Japan box)
+
+[Interface]
+Address = 10.10.0.6/24
+ListenPort = 51820
+PrivateKey = <relay private key, in KeePass>
+
+PostUp = sysctl -w net.ipv4.ip_forward=1
+PostUp = iptables -A FORWARD -i wg0 -j ACCEPT
+PostUp = iptables -t nat -A POSTROUTING -o ens5 -j MASQUERADE
+PostDown = iptables -D FORWARD -i wg0 -j ACCEPT
+PostDown = iptables -t nat -D POSTROUTING -o ens5 -j MASQUERADE
+# Exit AR: traffic from 10.10.1.0/24 uses table 101 (default via wg-x-ar).
+# The unreachable route is the kill switch: if wg-x-ar is down, the traffic
+# is dropped instead of leaving from this relay.
+PostUp = ip rule add from 10.10.1.0/24 iif %i lookup 101 priority 101
+PostUp = ip route replace unreachable default metric 4096 table 101
+PostUp = ip route replace 10.10.0.0/16 dev %i table 101
+PostUp = sysctl -w net.ipv4.conf.all.rp_filter=2
+PostDown = ip rule del from 10.10.1.0/24 iif %i lookup 101 priority 101
+PostDown = ip route del unreachable default metric 4096 table 101
+
+[Peer]
+# Router (Buenos Aires)
+PublicKey = XGndGIGLal2+IvyIEq/Up7raPLqwgaft7VSlY9PgoFc=
+AllowedIPs = 10.10.0.2/32, 10.0.0.0/24
+
+[Peer]
+# Laptop
+PublicKey = 4ul6sfeY/5QvJgIqB4364lSy59CMQa1JMfRE1zVNIU4=
+AllowedIPs = 10.10.0.5/32, 10.10.1.5/32, 10.10.2.5/32
+
+[Peer]
+# Pixel 9
+PublicKey = Ni2VVB9nmmCL0U4noh2aKx5jDNvNvumTsyOVnsMH6Gs=
+AllowedIPs = 10.10.0.4/32, 10.10.1.4/32, 10.10.2.4/32
+
+[Peer]
+# Note 9
+PublicKey = OZg133lfUdJlWB6mipGMsVzljNJZE5C8RmbcZ4mvdGU=
+AllowedIPs = 10.10.0.3/32, 10.10.1.3/32, 10.10.2.3/32

@@ -5,3 +5,8 @@
     /usr/local/bin/wg setconf wg0 /etc/wireguard/wg0.conf && exit 0
     sleep 5
   done; logger -t wg0 "setconf failed after 5 minutes" ) &
+# Argentina exit link (wg1 -> relay wg-x-ar:51821), same DNS caveat as wg0.
+( for i in $(jot 60); do
+    /usr/local/bin/wg setconf wg1 /etc/wireguard/wg1.conf && exit 0
+    sleep 5
+  done; logger -t wg1 "setconf failed after 5 minutes" ) &
