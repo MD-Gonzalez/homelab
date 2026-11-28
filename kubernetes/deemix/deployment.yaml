@@ -15,24 +15,52 @@ spec:
       labels:
         app: deemix
     spec:
-      containers:
-      - name: deemix
-        image: registry.gitlab.com/bockiii/deemix-docker:latest
+      # This image reads the Deezer ARL from /config/login.json (no ARL env var),
+      # so write it from the sealed secret on every start.
+      initContainers:
+      - name: write-arl
+        image: busybox:latest
         imagePullPolicy: IfNotPresent
-        ports:
-        - containerPort: 6595
+        command:
+        - sh
+        - -c
+        - |
+          umask 077
+          printf '{\n  "arl": "%s"\n}\n' "$ARL" > /config/login.json
+          chown 1000:100 /config/login.json
         env:
         - name: ARL
           valueFrom:
             secretKeyRef:
               name: deemix-arl
               key: arl
+        volumeMounts:
+        - name: config
+          mountPath: /config
+      containers:
+      - name: deemix
+        # was registry.gitlab.com/bockiii/deemix-docker (last built 2022-12);
+        # bambanah/deemix is the maintained fork DroppedNeedle is tested against
+        image: ghcr.io/bambanah/deemix:latest
+        imagePullPolicy: IfNotPresent
+        ports:
+        - containerPort: 6595
+        env:
         - name: PUID
           value: "1000"
         - name: PGID
-          value: "100"
+          value: "100"   # same as DroppedNeedle, so it can read and remove the files
+        - name: UMASK_SET
+          value: "002"
+        - name: DEEMIX_SINGLE_USER
+          value: "true"
         - name: TZ
           value: "America/Argentina/Buenos_Aires"
+        readinessProbe:
+          tcpSocket:
+            port: 6595
+          initialDelaySeconds: 10
+          periodSeconds: 15
         volumeMounts:
         - name: config
           mountPath: /config
@@ -42,6 +70,11 @@ spec:
       - name: config
         hostPath:
           path: /var/lib/k8s/deemix
+          type: DirectoryOrCreate
+      # Its own folder: the image chowns /downloads recursively on every start,
+      # so it must not share slskd/qBittorrent's complete/ folder.
+      # DroppedNeedle sees this as /data/downloads/deemix.
       - name: downloads
         hostPath:
-          path: /media/downloads/complete
+          path: /media/downloads/deemix
+          type: DirectoryOrCreate
