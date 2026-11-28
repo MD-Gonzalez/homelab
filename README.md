@@ -118,7 +118,7 @@ All secrets are managed via [Sealed Secrets](https://github.com/bitnami-labs/sea
 ## Network Architecture
 
 - **AWS Lightsail relay**: Debian 12 Nano instance ($5/month flat) with a static IPv4, running WireGuard; the endpoint for all VPN clients and the router. Declared in `terraform/aws/lightsail.tf`
-- **Tunnel watchdog**: Router-side cron script pings the relay's WireGuard IP every minute; after 3 failed checks in a row it re-resolves `vpn.sigilos.st`, so a relay IP change is picked up automatically (the Vultr standby was retired)
+- **Tunnel watchdog**: Router-side cron script pings the relay over both links (wg0 home, wg1 Argentina exit) every minute and repairs missing peers or routes; after 3 failed checks in a row it re-resolves `vpn.sigilos.st`, so a relay IP change is picked up automatically (the Vultr standby was retired)
 - **Router (OpenBSD + pf)**: Firewall, NAT, WireGuard client, Unbound DNS resolver
 - **VPN exits**: clients pick a profile — *Home* (split tunnel, only `10.10.0.0/24` + LAN), *Exit AR* (all traffic out of the Buenos Aires router) or *Exit US* (all traffic out of the relay). Each exit has its own client range (`10.10.<n>.x`) and the relay policy-routes by source; site exits use a separate link to the relay (`wg-x-<site>`). See `relay/README.md`
 - **Internal DNS**: All `*.sigilos.st` subdomains resolve to the nginx ingress IP (10.0.0.210) via Unbound on the router
