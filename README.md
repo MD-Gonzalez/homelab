@@ -57,7 +57,7 @@ A production-style self-hosted infrastructure platform built on Kubernetes, NixO
 |---------|-------------|
 | ArgoCD | GitOps continuous deployment |
 | Kopia | Backup server |
-| MinIO | S3-compatible storage (Velero local backend) |
+| Garage | S3-compatible storage (Velero local backend) |
 | Velero | Kubernetes state backup (local + AWS S3 offsite) |
 | Prometheus | Metrics collection |
 | Grafana | Dashboards + alerting |
@@ -125,7 +125,7 @@ All secrets are managed via [Sealed Secrets](https://github.com/bitnami-labs/sea
 
 ## Backup Strategy
 
-- **Kubernetes state (local)**: Velero daily snapshots → MinIO (local S3-compatible storage), 30-day retention
+- **Kubernetes state (local)**: Velero daily snapshots → Garage (local S3-compatible storage, `kubernetes/garage/`), 30-day retention
 - **Kubernetes state (offsite)**: Velero daily snapshots → AWS S3 bucket, 30-day retention, dedicated least-privilege IAM credentials
 - **File-level**: Kopia daily snapshots to the Kopia server running on the homelab
 - **Clients**: PC and laptop back up `/home` daily at 2am via systemd timer with `Persistent=true` (runs on boot if the scheduled time was missed)
