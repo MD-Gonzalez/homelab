@@ -17,7 +17,8 @@ spec:
     spec:
       containers:
       - name: nextcloud
-        image: nextcloud:28-apache
+        # Nextcloud cannot skip majors: tap each major update when it arrives
+        image: nextcloud:apache
         imagePullPolicy: IfNotPresent
         resources:
           requests:

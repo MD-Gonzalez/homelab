@@ -1,0 +1,44 @@
+# Nextcloud background jobs (calendar reminders, trash/version expiry, ...)
+# every 5 minutes. Without this Nextcloud falls back to AJAX mode, where jobs
+# only run while someone has the web UI open. Pair with `occ background:cron`.
+# Same image and volume as the deployment: the code lives in /var/www/html,
+# the image only provides a matching PHP. A custom command skips the image's
+# install/upgrade entrypoint, and cron.php exits on its own during upgrades.
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: nextcloud-cron
+  namespace: homelab
+spec:
+  schedule: "*/5 * * * *"
+  concurrencyPolicy: Forbid
+  successfulJobsHistoryLimit: 1
+  failedJobsHistoryLimit: 1
+  jobTemplate:
+    spec:
+      backoffLimit: 0
+      activeDeadlineSeconds: 1800
+      ttlSecondsAfterFinished: 600
+      template:
+        spec:
+          restartPolicy: Never
+          securityContext:
+            runAsUser: 33     # www-data, owner of /var/www/html
+            runAsGroup: 33
+          containers:
+          - name: cron
+            image: nextcloud:apache
+            imagePullPolicy: IfNotPresent
+            command: ["php", "-f", "/var/www/html/cron.php"]
+            resources:
+              requests:
+                memory: 128Mi
+              limits:
+                memory: 1Gi
+            volumeMounts:
+            - name: data
+              mountPath: /var/www/html
+          volumes:
+          - name: data
+            hostPath:
+              path: /data/nextcloud
