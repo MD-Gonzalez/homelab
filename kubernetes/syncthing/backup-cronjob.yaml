@@ -1,4 +1,6 @@
-# Off-site backup of the Syncthing share (Aegis vault backups among it) to AWS S3.
+# Off-site backup of the Syncthing share (Aegis vault backups among it) to AWS S3,
+# plus DroppedNeedle's own database backups (cache/backups/*.db.gz, ~20 MB each;
+# its data_enc.key is deliberately not here, it lives in KeePass).
 # Velero can't back up hostPath volumes, so this is a file-level Kopia snapshot,
 # encrypted client-side with the repo password (also in KeePass: without it the
 # snapshots can't be restored). Kopia's retention policy decides what's kept;
@@ -55,10 +57,15 @@ spec:
               ID="--override-hostname=homelab --override-username=syncthing-backup --cache-directory=/cache"
               kopia repository connect $S3 $ID || kopia repository create $S3 $ID
               kopia snapshot create /data/syncthing
+              kopia snapshot create /data/droppedneedle-backups
               kopia snapshot list /data/syncthing | tail -3
+              kopia snapshot list /data/droppedneedle-backups | tail -3
             volumeMounts:
             - name: data
               mountPath: /data/syncthing
+              readOnly: true
+            - name: droppedneedle-backups
+              mountPath: /data/droppedneedle-backups
               readOnly: true
             - name: cache
               mountPath: /cache
@@ -66,6 +73,10 @@ spec:
           - name: data
             hostPath:
               path: /data/syncthing
+          - name: droppedneedle-backups
+            hostPath:
+              path: /var/lib/k8s/droppedneedle/cache/backups
+              type: Directory
           - name: cache
             hostPath:
               path: /var/lib/k8s/syncthing-backup-cache
