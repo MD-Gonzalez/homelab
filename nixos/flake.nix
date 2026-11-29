@@ -17,6 +17,8 @@
         ./modules/hardware.nix
         ./modules/system.nix
         ./modules/k3s.nix
+        ./modules/resources.nix
+        ./modules/updater.nix
         ./modules/lyrics-watcher.nix
       ];
     };
