@@ -28,6 +28,12 @@ spec:
           umask 077
           printf '{\n  "arl": "%s"\n}\n' "$ARL" > /config/login.json
           chown 1000:100 /config/login.json
+          # DroppedNeedle (3.2+) only uses Deemix with "Overwrite files" = Yes.
+          # Keep it that way if the setting ever gets reset in the Deemix UI.
+          if [ -f /config/config.json ]; then
+            sed -i -E 's/("overwriteFile": *)"[a-z]"/\1"y"/' /config/config.json
+            chown 1000:100 /config/config.json
+          fi
         env:
         - name: ARL
           valueFrom:
