@@ -1,0 +1,74 @@
+# Chaptarr: Readarr fork that manages ebooks and audiobooks in one instance.
+# Flow: Prowlarr -> Chaptarr -> qBittorrent (category "books") -> Chaptarr
+# imports into one of two root folders:
+#   ebooks     -> /cwa-book-ingest  (Calibre-Web-Automated ingests and deletes)
+#   audiobooks -> /audiobooks       (served by Audiobookshelf)
+# In Settings > Media Management enable "Watch Root Folders for file changes"
+# and "Ignore Deleted Books", so ebooks CWA has taken are unmonitored instead
+# of being searched for again.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: chaptarr
+  namespace: homelab
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: chaptarr
+  template:
+    metadata:
+      labels:
+        app: chaptarr
+    spec:
+      containers:
+      - name: chaptarr
+        image: chaptarr/chaptarr:latest
+        imagePullPolicy: IfNotPresent
+        env:
+        # Same uid/gid as qBittorrent, Syncthing and Calibre-Web
+        # (the image defaults to 99:100 if unset)
+        - name: PUID
+          value: "1000"
+        - name: PGID
+          value: "100"
+        - name: UMASK
+          value: "002"
+        - name: TZ
+          value: "America/Argentina/Buenos_Aires"
+        ports:
+        - containerPort: 8789
+        resources:
+          requests:
+            memory: 256Mi
+            cpu: 50m
+          limits:
+            # headroom for its optional MP3 -> M4B conversion
+            memory: 2Gi
+        volumeMounts:
+        - name: config
+          mountPath: /config
+        - name: downloads
+          mountPath: /downloads
+        - name: ingest
+          mountPath: /cwa-book-ingest
+        - name: audiobooks
+          mountPath: /audiobooks
+      volumes:
+      - name: config
+        hostPath:
+          path: /var/lib/k8s/chaptarr
+          type: DirectoryOrCreate
+      - name: downloads
+        hostPath:
+          path: /media/downloads
+      - name: ingest
+        hostPath:
+          path: /data/syncthing/books-ingest
+          type: DirectoryOrCreate
+      - name: audiobooks
+        hostPath:
+          path: /media/audiobooks
+          type: DirectoryOrCreate

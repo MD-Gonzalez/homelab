@@ -1,0 +1,60 @@
+# Audiobookshelf: audiobook server + Android app, reads what Chaptarr imports.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: audiobookshelf
+  namespace: homelab
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: audiobookshelf
+  template:
+    metadata:
+      labels:
+        app: audiobookshelf
+    spec:
+      # The image has no PUID/PGID; run it as the shared media user instead
+      securityContext:
+        runAsUser: 1000
+        runAsGroup: 100
+      containers:
+      - name: audiobookshelf
+        image: ghcr.io/advplyr/audiobookshelf:latest
+        imagePullPolicy: IfNotPresent
+        env:
+        # Unprivileged port, since the container doesn't run as root
+        - name: PORT
+          value: "13378"
+        - name: TZ
+          value: "America/Argentina/Buenos_Aires"
+        ports:
+        - containerPort: 13378
+        resources:
+          requests:
+            memory: 128Mi
+            cpu: 50m
+          limits:
+            memory: 1Gi
+        volumeMounts:
+        - name: config
+          mountPath: /config
+        - name: metadata
+          mountPath: /metadata
+        - name: audiobooks
+          mountPath: /audiobooks
+      volumes:
+      - name: config
+        hostPath:
+          path: /var/lib/k8s/audiobookshelf/config
+          type: DirectoryOrCreate
+      - name: metadata
+        hostPath:
+          path: /var/lib/k8s/audiobookshelf/metadata
+          type: DirectoryOrCreate
+      - name: audiobooks
+        hostPath:
+          path: /media/audiobooks
+          type: DirectoryOrCreate

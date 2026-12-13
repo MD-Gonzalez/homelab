@@ -1,0 +1,12 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: chaptarr
+  namespace: homelab
+spec:
+  selector:
+    app: chaptarr
+  ports:
+  - port: 8789
+    targetPort: 8789
+  type: ClusterIP

@@ -35,12 +35,14 @@ A production-style self-hosted infrastructure platform built on Kubernetes, NixO
 | Radarr | Movie management |
 | Sonarr | TV management |
 | Lidarr | Music management (Deemix integration) |
+| Chaptarr | Ebook + audiobook management (Readarr fork) |
 | Prowlarr | Indexer management |
 | Bazarr | Subtitle management |
 | Seerr | Media requests (movies & TV) |
 | DroppedNeedle | Music requests (formerly MusicSeerr) |
 | qBittorrent | Torrent client |
 | Navidrome | Music streaming |
+| Audiobookshelf | Audiobook streaming (audiobooks.sigilos.st) |
 | slskd | Soulseek client |
 | Soularr | Soulseek automation |
 
