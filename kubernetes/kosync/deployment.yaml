@@ -1,0 +1,57 @@
+# KOReader sync server: keeps reading position in sync between CrossPoint
+# on the X4 Pro and KOReader on other devices.
+# Port 17200 is the image's plain-HTTP listener for use behind a TLS proxy
+# (7200 is HTTPS with a self-signed cert).
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: kosync
+  namespace: homelab
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: kosync
+  template:
+    metadata:
+      labels:
+        app: kosync
+    spec:
+      containers:
+      - name: kosync
+        image: koreader/kosync:latest
+        imagePullPolicy: IfNotPresent
+        ports:
+        - containerPort: 17200
+        env:
+        # Set to "false" once your account is registered
+        - name: ENABLE_USER_REGISTRATION
+          value: "true"
+        resources:
+          requests:
+            memory: 64Mi
+            cpu: 20m
+          limits:
+            memory: 256Mi
+        volumeMounts:
+        - name: redis-data
+          mountPath: /var/lib/redis
+        - name: app-logs
+          mountPath: /app/koreader-sync-server/logs
+        - name: redis-logs
+          mountPath: /var/log/redis
+      volumes:
+      - name: redis-data
+        hostPath:
+          path: /var/lib/k8s/kosync/redis
+          type: DirectoryOrCreate
+      - name: app-logs
+        hostPath:
+          path: /var/lib/k8s/kosync/logs/app
+          type: DirectoryOrCreate
+      - name: redis-logs
+        hostPath:
+          path: /var/lib/k8s/kosync/logs/redis
+          type: DirectoryOrCreate

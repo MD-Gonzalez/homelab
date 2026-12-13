@@ -1,0 +1,12 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: kosync
+  namespace: homelab
+spec:
+  selector:
+    app: kosync
+  ports:
+  - port: 17200
+    targetPort: 17200
+  type: ClusterIP

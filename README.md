@@ -51,6 +51,8 @@ A production-style self-hosted infrastructure platform built on Kubernetes, NixO
 | OnlyOffice | Document editing (integrated with Nextcloud) |
 | Immich | Photo backup + ML (facial recognition, smart search) |
 | Syncthing | File synchronization across all devices |
+| Calibre-Web-Automated | E-book library + OPDS feed for the e-reader (books.sigilos.st) |
+| KOReader Sync | Reading-progress sync for CrossPoint/KOReader (kosync.sigilos.st) |
 
 ### Infrastructure
 | Service | Description |

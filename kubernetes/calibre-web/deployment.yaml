@@ -1,0 +1,62 @@
+# Calibre-Web-Automated: book library + OPDS feed for the e-reader.
+# OPDS: https://books.sigilos.st/opds (HTTP Basic auth with a CWA user).
+# Books dropped into the Syncthing folder books-ingest are imported,
+# converted to EPUB and then deleted from the ingest folder.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: calibre-web
+  namespace: homelab
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: calibre-web
+  template:
+    metadata:
+      labels:
+        app: calibre-web
+    spec:
+      containers:
+      - name: calibre-web
+        image: crocodilestick/calibre-web-automated:latest
+        imagePullPolicy: IfNotPresent
+        ports:
+        - containerPort: 8083
+        env:
+        # Same uid/gid as Syncthing, so both can write the ingest folder
+        - name: PUID
+          value: "1000"
+        - name: PGID
+          value: "100"
+        - name: TZ
+          value: "America/Argentina/Buenos_Aires"
+        resources:
+          requests:
+            memory: 256Mi
+            cpu: 50m
+          limits:
+            # Calibre conversions are the heavy part
+            memory: 2Gi
+        volumeMounts:
+        - name: config
+          mountPath: /config
+        - name: library
+          mountPath: /calibre-library
+        - name: ingest
+          mountPath: /cwa-book-ingest
+      volumes:
+      - name: config
+        hostPath:
+          path: /var/lib/k8s/calibre-web
+          type: DirectoryOrCreate
+      - name: library
+        hostPath:
+          path: /media/books
+          type: DirectoryOrCreate
+      - name: ingest
+        hostPath:
+          path: /data/syncthing/books-ingest
+          type: DirectoryOrCreate
