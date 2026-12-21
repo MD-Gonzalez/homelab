@@ -18,3 +18,27 @@ spec:
     port: 22000
     targetPort: 22000
     protocol: UDP
+---
+# Fixed address for the sync protocol, so phones can dial in from the LAN or
+# any VPN profile without discovery/relays:
+#   tcp://10.0.0.222:22000, quic://10.0.0.222:22000, dynamic
+apiVersion: v1
+kind: Service
+metadata:
+  name: syncthing-sync
+  namespace: homelab
+  annotations:
+    metallb.universe.tf/loadBalancerIPs: 10.0.0.222
+spec:
+  type: LoadBalancer
+  selector:
+    app: syncthing
+  ports:
+  - name: sync-tcp
+    port: 22000
+    targetPort: 22000
+    protocol: TCP
+  - name: sync-udp
+    port: 22000
+    targetPort: 22000
+    protocol: UDP
