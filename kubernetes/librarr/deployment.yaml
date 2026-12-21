@@ -1,0 +1,84 @@
+# Librarr: book / audiobook search + download manager (sources configured in its UI).
+# Hands off finished files to the existing pipeline:
+#   ebooks     -> /books/ebooks     = books-ingest (Calibre-Web-Automated ingests and deletes)
+#   audiobooks -> /books/audiobooks = /media/audiobooks (Audiobookshelf)
+# Credentials come from the sealed secret librarr-env (env-sealed.yaml).
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: librarr
+  namespace: homelab
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: librarr
+  template:
+    metadata:
+      labels:
+        app: librarr
+    spec:
+      # The image runs as an unnamed non-root user; pin it to the shared
+      # media user so it can write the ingest and audiobook folders
+      securityContext:
+        runAsUser: 1000
+        runAsGroup: 100
+      containers:
+      - name: librarr
+        image: ghcr.io/jeremiahm37/librarr:latest
+        imagePullPolicy: IfNotPresent
+        ports:
+        - containerPort: 5050
+        env:
+        - name: TZ
+          value: "America/Argentina/Buenos_Aires"
+        - name: QB_URL
+          value: "http://qbittorrent:8080"
+        - name: PROWLARR_URL
+          value: "http://prowlarr:9696"
+        - name: ABS_URL
+          value: "http://audiobookshelf:13378"
+        - name: EBOOK_DIR
+          value: "/books/ebooks"
+        - name: AUDIOBOOK_DIR
+          value: "/books/audiobooks"
+        # AUTH_USERNAME, AUTH_PASSWORD, API_KEY, QB_USER, QB_PASS,
+        # PROWLARR_API_KEY, ABS_TOKEN, ABS_LIBRARY_ID
+        envFrom:
+        - secretRef:
+            name: librarr-env
+        resources:
+          requests:
+            memory: 64Mi
+            cpu: 20m
+          limits:
+            memory: 512Mi
+        volumeMounts:
+        - name: data
+          mountPath: /data
+        - name: downloads
+          mountPath: /downloads
+        - name: ebooks
+          mountPath: /books/ebooks
+        - name: audiobooks
+          mountPath: /books/audiobooks
+      volumes:
+      # Create with: sudo install -d -o 1000 -g 100 /var/lib/k8s/librarr
+      - name: data
+        hostPath:
+          path: /var/lib/k8s/librarr
+          type: Directory
+      # Same path qBittorrent saves to, so finished torrents are visible
+      - name: downloads
+        hostPath:
+          path: /media/downloads
+      - name: ebooks
+        hostPath:
+          path: /data/syncthing/books-ingest
+          type: Directory
+      - name: audiobooks
+        hostPath:
+          path: /media/audiobooks
+          type: Directory

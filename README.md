@@ -36,6 +36,7 @@ A production-style self-hosted infrastructure platform built on Kubernetes, NixO
 | Sonarr | TV management |
 | Lidarr | Music management (Deemix integration) |
 | Chaptarr | Ebook + audiobook management (Readarr fork) |
+| Librarr | Book / audiobook search and download manager (librarr.sigilos.st) |
 | Prowlarr | Indexer management |
 | Bazarr | Subtitle management |
 | Seerr | Media requests (movies & TV) |

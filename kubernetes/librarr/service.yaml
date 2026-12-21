@@ -1,0 +1,12 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: librarr
+  namespace: homelab
+spec:
+  selector:
+    app: librarr
+  ports:
+  - port: 5050
+    targetPort: 5050
+  type: ClusterIP
