@@ -28,7 +28,7 @@ spec:
         env:
         # Set to "false" once your account is registered
         - name: ENABLE_USER_REGISTRATION
-          value: "true"
+          value: "false"
         resources:
           requests:
             memory: 64Mi
